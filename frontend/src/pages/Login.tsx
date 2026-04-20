@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { login } from "../store/authSlice";
-import { AppDispatch, RootState } from "../store";
+import { login } from "../store/authSlice.ts";
+import {  } from "../store"
+import type { AppDispatch, RootState } from "../store";
 
 export function Login() {
   const [email, setEmail] = useState("");

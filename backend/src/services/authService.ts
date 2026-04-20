@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.ts";
-import { AuthRequest, AuthResponse, UserDTO } from "../types/index.ts";
+import type { AuthRequest, AuthResponse, UserDTO } from "../types/index.ts";
 
 export class AuthService {
   static async register(data: AuthRequest): Promise<AuthResponse> {
@@ -74,7 +74,7 @@ export class AuthService {
     return jwt.sign(
       { userId, email },
       process.env.JWT_SECRET || "secret",
-      { expiresIn: process.env.JWT_EXPIRE_IN || "7d" }
+      { expiresIn: (process.env.JWT_EXPIRE_IN || "7d") as any }
     );
   }
 }

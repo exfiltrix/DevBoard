@@ -96,15 +96,30 @@ export class TasksService {
     // Verify user owns the board
     const board = await prisma.board.findFirst({
       where: { id: boardId, userId },
+      include: { columns: { orderBy: { order: "asc" } } },
     });
 
     if (!board) {
       throw new Error("Board not found");
     }
 
+    const updateData: any = { ...data };
+
+    // Set startedAt and completedAt based on column
+    if (data.columnId) {
+      const targetColumn = board.columns.find((c) => c.id === data.columnId);
+      if (targetColumn) {
+        if (targetColumn.name === "In Progress") {
+          updateData.startedAt = new Date();
+        } else if (targetColumn.name === "Done") {
+          updateData.completedAt = new Date();
+        }
+      }
+    }
+
     const task = await prisma.task.update({
       where: { id: taskId },
-      data,
+      data: updateData,
     });
 
     return this.formatTask(task);

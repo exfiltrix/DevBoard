@@ -1,6 +1,6 @@
-import { Response, NextFunction, Request } from "express";
+import type { Response, NextFunction, Request } from "express";
 import jwt from "jsonwebtoken";
-import { JWTPayload } from "../types/index.ts";
+import type { JWTPayload } from "../types/index.ts";
 
 export interface AuthenticatedRequest extends Request {
   user?: JWTPayload;

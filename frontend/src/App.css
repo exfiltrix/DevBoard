@@ -182,3 +182,29 @@
     border-right-color: var(--border);
   }
 }
+
+/* Skeleton Loading */
+@keyframes skeleton-loading {
+  0% { background-color: #f0f0f0; }
+  50% { background-color: #e0e0e0; }
+  100% { background-color: #f0f0f0; }
+}
+
+.skeleton {
+  animation: skeleton-loading 1.5s infinite ease-in-out;
+  border-radius: 4px;
+}
+
+.skeleton-text {
+  height: 16px;
+  width: 80%;
+  margin-bottom: 8px;
+}
+
+.skeleton-card {
+  height: 80px;
+  width: 100%;
+  background: #eee;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}

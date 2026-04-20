@@ -1,4 +1,5 @@
-import { TaskDTO } from "../../types";
+import { useState } from "react";
+import type { TaskDTO } from "../../types/index";
 
 interface TaskCardProps {
   task: TaskDTO;
@@ -19,6 +20,19 @@ const labelBgColors: Record<string, string> = {
 };
 
 export function TaskCard({ task, onDelete }: TaskCardProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (onDelete) {
+      setIsDeleting(true);
+      try {
+        await onDelete(task.id);
+      } catch (error) {
+        setIsDeleting(false);
+      }
+    }
+  };
+
   return (
     <div
       style={{
@@ -27,8 +41,9 @@ export function TaskCard({ task, onDelete }: TaskCardProps) {
         borderRadius: "4px",
         padding: "12px",
         marginBottom: "8px",
-        cursor: "grab",
+        cursor: isDeleting ? "not-allowed" : "grab",
         userSelect: "none",
+        opacity: isDeleting ? 0.6 : 1,
       }}
     >
       <div style={{ fontWeight: "bold", marginBottom: "4px" }}>{task.title}</div>
@@ -48,19 +63,20 @@ export function TaskCard({ task, onDelete }: TaskCardProps) {
       </div>
       {onDelete && (
         <button
-          onClick={() => onDelete(task.id)}
+          onClick={handleDelete}
+          disabled={isDeleting}
           style={{
             marginTop: "8px",
             padding: "4px 8px",
             fontSize: "12px",
-            background: "#f44336",
+            background: isDeleting ? "#ccc" : "#f44336",
             color: "white",
             border: "none",
             borderRadius: "2px",
-            cursor: "pointer",
+            cursor: isDeleting ? "not-allowed" : "pointer",
           }}
         >
-          Delete
+          {isDeleting ? "Deleting..." : "Delete"}
         </button>
       )}
     </div>

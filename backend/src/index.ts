@@ -2,22 +2,54 @@ import express from "express";
 import type { Express, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { rateLimit } from "express-rate-limit";
 import { prisma } from "./lib/prisma.ts";
 import authRoutes from "./routes/auth.ts";
 import tasksRoutes from "./routes/tasks.ts";
+import cron from "node-cron";
+import { MetricsService } from "./services/metricsService.ts";
 
 dotenv.config();
 
 const app: Express = express();
 
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 100,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { success: false, error: "Too many requests, please try again later." }
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20, // Strict limit for auth
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { success: false, error: "Too many login attempts, please try again later." }
+});
+
 // Middleware
+app.use(limiter);
 app.use(cors({ origin: process.env.CORS_ORIGIN }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api", tasksRoutes);
+
+// Cron job: Create metrics snapshot every day at midnight
+cron.schedule("0 0 * * *", async () => {
+  console.log("Running daily metrics snapshot...");
+  try {
+    await MetricsService.createDailySnapshot();
+    console.log("Metrics snapshot created successfully");
+  } catch (error) {
+    console.error("Failed to create metrics snapshot:", error);
+  }
+});
 
 // Health check
 app.get("/health", (req: Request, res: Response) => {
@@ -38,9 +70,9 @@ app.use((req: Request, res: Response) => {
   res.status(404).json({ success: false, error: "Not found" });
 });
 
-const PORT = process.env.PORT || 3001;
+const PORT = parseInt(process.env.PORT || "3001", 10);
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server is running on port ${PORT}`);
 });
 

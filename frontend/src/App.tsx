@@ -1,13 +1,15 @@
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { getMe } from "./store/authSlice";
-import { PrivateRoute } from "./components/PrivateRoute";
-import { Login } from "./pages/Login";
-import { Register } from "./pages/Register";
-import { Boards } from "./pages/Boards";
-import { Board } from "./pages/Board";
-import { AppDispatch, RootState } from "./store";
+import { getMe } from "./store/authSlice.ts";
+import { PrivateRoute } from "./components/PrivateRoute.tsx";
+import { Login } from "./pages/Login.tsx";
+import { Register } from "./pages/Register.tsx";
+import { Boards } from "./pages/Boards.tsx";
+import { Board } from "./pages/Board.tsx";
+import { Settings } from "./pages/Settings.tsx";
+import { Metrics } from "./pages/Metrics.tsx";
+import type { AppDispatch, RootState } from "./store";
 import "./App.css";
 
 function App() {
@@ -38,6 +40,22 @@ function App() {
           element={
             <PrivateRoute>
               <Board />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/boards/:boardId/metrics"
+          element={
+            <PrivateRoute>
+              <Metrics />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <PrivateRoute>
+              <Settings />
             </PrivateRoute>
           }
         />

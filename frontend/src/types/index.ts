@@ -63,6 +63,7 @@ export interface UpdateTaskRequest {
   priority?: Priority;
   label?: Label;
   estimateHours?: number;
+  boardId?: string;
   columnId?: string;
   startedAt?: Date;
   completedAt?: Date;

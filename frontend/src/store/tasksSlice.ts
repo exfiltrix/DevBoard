@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import { BoardDTO, TaskDTO, CreateTaskRequest, UpdateTaskRequest } from "../../types";
+import type { BoardDTO, TaskDTO, CreateTaskRequest, UpdateTaskRequest } from "../types/index";
 import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -34,8 +34,9 @@ export const fetchBoards = createAsyncThunk(
         { headers: getAuthHeader(token) }
       );
       return response.data.data || [];
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to fetch boards");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to fetch boards");
     }
   }
 );
@@ -54,8 +55,9 @@ export const createBoard = createAsyncThunk(
         { headers: getAuthHeader(token) }
       );
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to create board");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to create board");
     }
   }
 );
@@ -70,8 +72,9 @@ export const fetchBoard = createAsyncThunk(
         { headers: getAuthHeader(token) }
       );
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to fetch board");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to fetch board");
     }
   }
 );
@@ -90,8 +93,9 @@ export const createTask = createAsyncThunk(
         { headers: getAuthHeader(token) }
       );
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to create task");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to create task");
     }
   }
 );
@@ -114,8 +118,9 @@ export const updateTask = createAsyncThunk(
         { headers: getAuthHeader(token) }
       );
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to update task");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to update task");
     }
   }
 );
@@ -133,8 +138,30 @@ export const deleteTask = createAsyncThunk(
         data: { boardId },
       });
       return taskId;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to delete task");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to delete task");
+    }
+  }
+);
+
+export const syncBoard = createAsyncThunk(
+  "tasks/syncBoard",
+  async (
+    { boardId, token }: { boardId: string; token: string | null },
+    { rejectWithValue }
+  ) => {
+    try {
+      if (!token) throw new Error("No token");
+      const response = await axios.post<{ success: boolean; data: { synced: number } }>(
+        `${API_URL}/boards/${boardId}/sync`,
+        {},
+        { headers: getAuthHeader(token) }
+      );
+      return response.data.data;
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to sync with GitHub");
     }
   }
 );
@@ -181,8 +208,15 @@ const tasksSlice = createSlice({
         state.selectedBoard = action.payload;
         state.tasks = action.payload.tasks || [];
       })
+      .addCase(fetchBoard.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
       .addCase(createTask.fulfilled, (state, action) => {
         state.tasks.push(action.payload);
+      })
+      .addCase(createTask.rejected, (state, action) => {
+        state.error = action.payload as string;
       })
       .addCase(updateTask.fulfilled, (state, action) => {
         const index = state.tasks.findIndex((t) => t.id === action.payload.id);
@@ -190,8 +224,24 @@ const tasksSlice = createSlice({
           state.tasks[index] = action.payload;
         }
       })
+      .addCase(updateTask.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
       .addCase(deleteTask.fulfilled, (state, action) => {
         state.tasks = state.tasks.filter((t) => t.id !== action.payload);
+      })
+      .addCase(deleteTask.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(syncBoard.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(syncBoard.fulfilled, (state) => {
+        state.loading = false;
+      })
+      .addCase(syncBoard.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
       });
   },
 });

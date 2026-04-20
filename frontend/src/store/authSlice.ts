@@ -1,5 +1,5 @@
-import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { UserDTO, AuthResponse } from "../../types";
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import type { UserDTO, AuthResponse } from "../types/index";
 import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -18,9 +18,9 @@ const initialState: AuthState = {
   error: null,
 };
 
-export const register = createAsyncThunk(
+export const register = createAsyncThunk<AuthResponse, { email: string; password: string }>(
   "auth/register",
-  async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
+  async ({ email, password }, { rejectWithValue }) => {
     try {
       const response = await axios.post<{ success: boolean; data: AuthResponse }>(
         `${API_URL}/auth/register`,
@@ -30,15 +30,17 @@ export const register = createAsyncThunk(
         localStorage.setItem("token", response.data.data.token);
         return response.data.data;
       }
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Registration failed");
+      throw new Error("No data in response");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Registration failed");
     }
   }
 );
 
-export const login = createAsyncThunk(
+export const login = createAsyncThunk<AuthResponse, { email: string; password: string }>(
   "auth/login",
-  async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
+  async ({ email, password }, { rejectWithValue }) => {
     try {
       const response = await axios.post<{ success: boolean; data: AuthResponse }>(
         `${API_URL}/auth/login`,
@@ -48,23 +50,26 @@ export const login = createAsyncThunk(
         localStorage.setItem("token", response.data.data.token);
         return response.data.data;
       }
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Login failed");
+      throw new Error("No data in response");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Login failed");
     }
   }
 );
 
-export const getMe = createAsyncThunk(
+export const getMe = createAsyncThunk<UserDTO, string>(
   "auth/getMe",
-  async (token: string, { rejectWithValue }) => {
+  async (token, { rejectWithValue }) => {
     try {
       const response = await axios.get<{ success: boolean; data: UserDTO }>(
         `${API_URL}/auth/me`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || "Failed to fetch user");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      return rejectWithValue(err.response?.data?.error || "Failed to fetch user");
     }
   }
 );
